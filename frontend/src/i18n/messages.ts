@@ -1,6 +1,6 @@
 export const messages = {
   en: {
-    app: { name: "My Money", tagline: "Calm money tracking" },
+    app: { name: "Money Tracker", tagline: "Calm money tracking" },
     nav: {
       home: "Home",
       transactions: "Activity",
@@ -176,7 +176,7 @@ export const messages = {
     },
     profile: {
       title: "Profile", language: "Language", theme: "Theme", system: "System", light: "Light", dark: "Dark",
-      installApp: "Install this app", installDescription: "Add My Money to your Home Screen for a faster, app-like experience.",
+      installApp: "Install this app", installDescription: "Add Money Tracker to your Home Screen for a faster, app-like experience.",
       installed: "Installed", installNow: "Install", installHelp: "How to install", iosInstallStep1: "Tap the Share button in Safari.",
       iosInstallStep2: "Choose Add to Home Screen.", iosInstallStep3: "Tap Add to finish.",
       installBrowserHelp: "On desktop, open the browser menu and choose Install app. On iPhone or iPad, use Safari's Share menu; on Android, use Chrome's menu and choose Install app or Add to Home Screen.",
