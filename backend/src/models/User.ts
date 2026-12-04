@@ -10,6 +10,7 @@ export interface UserDocument extends mongoose.Document {
   timezone: string;
   passwordResetTokenHash?: string | null;
   passwordResetExpires?: Date | null;
+  recoveryCodeHash?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +26,7 @@ const userSchema = new Schema<UserDocument>(
     timezone: { type: String, default: "Asia/Bangkok" },
     passwordResetTokenHash: { type: String, default: null, select: false },
     passwordResetExpires: { type: Date, default: null, select: false },
+    recoveryCodeHash: { type: String, default: null, select: false },
   },
   { timestamps: true },
 );

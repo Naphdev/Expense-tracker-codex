@@ -27,11 +27,13 @@ export async function registerUser(input: {
   const existing = await User.findOne({ email: input.email.toLowerCase() });
   if (existing) throw new AppError("Email already registered", 409);
   const passwordHash = await bcrypt.hash(input.password, 12);
+  const recoveryCode = crypto.randomBytes(16).toString("hex").toUpperCase().match(/.{1,4}/g)!.join("-");
   const user = await User.create({
     name: input.name,
     email: input.email.toLowerCase(),
     passwordHash,
     preferredLanguage: input.preferredLanguage ?? "en",
+    recoveryCodeHash: crypto.createHash("sha256").update(recoveryCode.replaceAll("-", "")).digest("hex"),
   });
   await Account.insertMany(
     DEFAULT_ACCOUNTS.map((account) => ({
@@ -42,7 +44,7 @@ export async function registerUser(input: {
       currency: "THB",
     })),
   );
-  return publicUser(user);
+  return { user: publicUser(user), recoveryCode };
 }
 
 export async function loginUser(email: string, password: string) {
@@ -53,31 +55,14 @@ export async function loginUser(email: string, password: string) {
   return publicUser(user);
 }
 
-export async function requestPasswordReset(email: string) {
-  const env = loadEnv();
-  const user = await User.findOne({ email: email.toLowerCase() });
-  if (!user) throw new AppError("Email is not registered", 404);
-  const generic = { message: "If that email exists, a reset link was generated." };
-  const token = crypto.randomBytes(32).toString("hex");
-  user.passwordResetTokenHash = crypto.createHash("sha256").update(token).digest("hex");
-  user.passwordResetExpires = new Date(Date.now() + env.PASSWORD_RESET_EXPIRES_MINUTES * 60 * 1000);
-  await user.save();
-  return {
-    ...generic,
-    ...(env.NODE_ENV !== "production" ? { resetToken: token } : {}),
-  };
-}
-
-export async function resetPassword(token: string, password: string) {
-  const hash = crypto.createHash("sha256").update(token).digest("hex");
-  const user = await User.findOne({
-    passwordResetTokenHash: hash,
-    passwordResetExpires: { $gt: new Date() },
-  }).select("+passwordResetTokenHash +passwordResetExpires +passwordHash");
-  if (!user) throw new AppError("Invalid or expired reset token", 400);
+export async function resetPassword(email: string, recoveryCode: string, password: string) {
+  const normalizedCode = recoveryCode.replace(/[^a-f\d]/gi, "").toUpperCase();
+  const hash = crypto.createHash("sha256").update(normalizedCode).digest("hex");
+  const user = await User.findOne({ email: email.toLowerCase(), recoveryCodeHash: hash }).select("+recoveryCodeHash +passwordHash");
+  if (!user) throw new AppError("Email or recovery code is incorrect", 400);
   user.passwordHash = await bcrypt.hash(password, 12);
-  user.passwordResetTokenHash = null;
-  user.passwordResetExpires = null;
+  const nextCode = crypto.randomBytes(16).toString("hex").toUpperCase().match(/.{1,4}/g)!.join("-");
+  user.recoveryCodeHash = crypto.createHash("sha256").update(nextCode.replaceAll("-", "")).digest("hex");
   await user.save();
-  return publicUser(user);
+  return { user: publicUser(user), recoveryCode: nextCode };
 }

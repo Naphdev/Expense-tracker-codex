@@ -17,14 +17,13 @@ export const loginSchema = z.object({
 });
 
 export const forgotSchema = z.object({
-  body: z.object({
-    email: z.string().email(),
-  }),
+  body: z.object({ email: z.string().email() }),
 });
 
 export const resetSchema = z.object({
   body: z.object({
-    token: z.string().min(20),
+    email: z.string().email(),
+    recoveryCode: z.string().min(19).max(39),
     password: z.string().min(8).max(72),
   }),
 });

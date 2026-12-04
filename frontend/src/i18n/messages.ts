@@ -1,6 +1,6 @@
 export const messages = {
   en: {
-    app: { name: "Finance", tagline: "Calm money tracking" },
+    app: { name: "My Money", tagline: "Calm money tracking" },
     nav: {
       home: "Home",
       transactions: "Activity",
@@ -24,6 +24,9 @@ export const messages = {
       forgot: "Forgot password?",
       reset: "Reset password",
       sendReset: "Send reset link",
+      recoveryHelp: "Enter your account email, then use the personal recovery code you saved when you created your account. Resetting your password will replace that code.",
+      continueRecovery: "Continue with recovery code",
+      backToLogin: "Back to login",
       newPassword: "New password",
       noAccount: "New here?",
       hasAccount: "Already have an account?",
@@ -74,6 +77,13 @@ export const messages = {
       oldest: "Oldest",
       amountHigh: "Amount high",
       amountLow: "Amount low",
+      scanReceipt: "Scan receipt",
+      receiptScanning: "Reading receipt…",
+      receiptPrivacy: "The image is read on this device and is not saved. Check the draft carefully before saving.",
+      receiptImageOnly: "Choose an image file.",
+      receiptTooLarge: "Choose an image smaller than 12 MB.",
+      receiptNoText: "Could not read useful text. Try a clearer photo or enter the details manually.",
+      receiptScanFailed: "Receipt scan failed. Try another image or enter the details manually.",
     },
     cats: {
       salary: "Salary",
@@ -166,7 +176,7 @@ export const messages = {
     },
     profile: {
       title: "Profile", language: "Language", theme: "Theme", system: "System", light: "Light", dark: "Dark",
-      installApp: "Install this app", installDescription: "Add Finance to your Home Screen for a faster, app-like experience.",
+      installApp: "Install this app", installDescription: "Add My Money to your Home Screen for a faster, app-like experience.",
       installed: "Installed", installNow: "Install", installHelp: "How to install", iosInstallStep1: "Tap the Share button in Safari.",
       iosInstallStep2: "Choose Add to Home Screen.", iosInstallStep3: "Tap Add to finish.",
       installBrowserHelp: "On desktop, open the browser menu and choose Install app. On iPhone or iPad, use Safari's Share menu; on Android, use Chrome's menu and choose Install app or Add to Home Screen.",
@@ -204,7 +214,7 @@ export const messages = {
     validation: { required: "This field is required", email: "Enter a valid email", password: "Use at least 8 characters", amount: "Enter a valid amount" },
   },
   th: {
-    app: { name: "การเงิน", tagline: "ดูแลเงินอย่างสบายใจ" },
+    app: { name: "เงินของฉัน", tagline: "ดูแลเงินอย่างสบายใจ" },
     nav: {
       home: "หน้าหลัก",
       transactions: "รายการ",
@@ -228,6 +238,9 @@ export const messages = {
       forgot: "ลืมรหัสผ่าน?",
       reset: "รีเซ็ตรหัสผ่าน",
       sendReset: "ส่งลิงก์รีเซ็ต",
+      recoveryHelp: "กรอกอีเมลบัญชี แล้วใช้รหัสกู้คืนส่วนตัวที่บันทึกไว้ตอนสมัคร เมื่อเปลี่ยนรหัสผ่านแล้ว ระบบจะออกรหัสกู้คืนชุดใหม่",
+      continueRecovery: "ดำเนินการด้วยรหัสกู้คืน",
+      backToLogin: "กลับไปเข้าสู่ระบบ",
       newPassword: "รหัสผ่านใหม่",
       noAccount: "ยังไม่มีบัญชี?",
       hasAccount: "มีบัญชีแล้ว?",
@@ -278,6 +291,13 @@ export const messages = {
       oldest: "เก่าสุด",
       amountHigh: "ยอดสูง",
       amountLow: "ยอดต่ำ",
+      scanReceipt: "สแกนใบเสร็จ",
+      receiptScanning: "กำลังอ่านใบเสร็จ…",
+      receiptPrivacy: "อ่านภาพบนอุปกรณ์นี้และไม่บันทึกภาพ ตรวจแบบร่างให้ถูกต้องก่อนกดบันทึก",
+      receiptImageOnly: "กรุณาเลือกไฟล์รูปภาพ",
+      receiptTooLarge: "กรุณาเลือกรูปภาพขนาดไม่เกิน 12 MB",
+      receiptNoText: "อ่านข้อมูลที่ใช้ได้ไม่สำเร็จ ลองถ่ายใหม่ให้ชัดขึ้นหรือกรอกข้อมูลเอง",
+      receiptScanFailed: "สแกนใบเสร็จไม่สำเร็จ ลองเลือกรูปอื่นหรือกรอกข้อมูลเอง",
     },
     cats: {
       salary: "เงินเดือน",
@@ -369,7 +389,7 @@ export const messages = {
     },
     profile: {
       title: "โปรไฟล์", language: "ภาษา", theme: "ธีม", system: "ตามระบบ", light: "สว่าง", dark: "มืด",
-      installApp: "ติดตั้งแอปนี้", installDescription: "เพิ่ม Finance ไว้บนหน้าจอหลักเพื่อเปิดใช้งานได้เหมือนแอป",
+      installApp: "ติดตั้งแอปนี้", installDescription: "เพิ่ม เงินของฉัน ไว้บนหน้าจอหลักเพื่อเปิดใช้งานได้เหมือนแอป",
       installed: "ติดตั้งแล้ว", installNow: "ติดตั้ง", installHelp: "วิธีติดตั้ง", iosInstallStep1: "แตะปุ่มแชร์ใน Safari",
       iosInstallStep2: "เลือก เพิ่มไปยังหน้าจอโฮม", iosInstallStep3: "แตะ เพิ่ม เพื่อเสร็จสิ้น",
       installBrowserHelp: "บนคอมพิวเตอร์ เปิดเมนูเบราว์เซอร์แล้วเลือกติดตั้งแอป บน iPhone/iPad ใช้เมนูแชร์ของ Safari และบน Android เปิดเมนู Chrome แล้วเลือกติดตั้งแอปหรือเพิ่มไปยังหน้าจอหลัก",
@@ -408,3 +428,4 @@ export const messages = {
     validation: { required: "กรุณากรอกข้อมูล", email: "อีเมลไม่ถูกต้อง", password: "อย่างน้อย 8 ตัวอักษร", amount: "จำนวนเงินไม่ถูกต้อง" },
   },
 } as const;
+

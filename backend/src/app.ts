@@ -47,6 +47,10 @@ export function createApp() {
     rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false }),
   );
   app.use(
+    "/api/auth/reset-password",
+    rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false }),
+  );
+  app.use(
     "/api/ai",
     rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false }),
   );
@@ -64,3 +68,4 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+

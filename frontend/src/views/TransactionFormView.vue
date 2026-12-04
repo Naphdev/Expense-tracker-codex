@@ -23,6 +23,9 @@ const accounts = ref<{ id: string; name: string }[]>([]);
 const error = ref("");
 const saving = ref(false);
 const deleting = ref(false);
+const scanning = ref(false);
+const scanError = ref("");
+const receiptInput = ref<HTMLInputElement | null>(null);
 const deleteError = ref("");
 const deleteDialog = ref<HTMLDialogElement | null>(null);
 const deleteCancelButton = ref<HTMLButtonElement | null>(null);
@@ -110,6 +113,59 @@ async function save() {
   }
 }
 
+async function scanReceipt(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const image = input.files?.[0];
+  if (!image) return;
+  scanError.value = "";
+  if (!image.type.startsWith("image/")) {
+    scanError.value = t("tx.receiptImageOnly");
+    input.value = "";
+    return;
+  }
+  if (image.size > 12 * 1024 * 1024) {
+    scanError.value = t("tx.receiptTooLarge");
+    input.value = "";
+    return;
+  }
+  scanning.value = true;
+  try {
+    const { createWorker } = await import("tesseract.js");
+    const worker = await createWorker(["eng", "tha"]);
+    try {
+      const { data } = await worker.recognize(image);
+      const text = data.text;
+      const amounts = [...text.matchAll(/(?:฿|THB\s*)?([\d,]+\.\d{2})/gi)]
+        .map((match) => Number(match[1]?.replaceAll(",", "")))
+        .filter((amount) => Number.isFinite(amount) && amount > 0);
+      const totalMatch = text.match(/(?:grand\s*total|total|ยอดสุทธิ|ยอดรวมทั้งสิ้น|รวมทั้งสิ้น|รวมเงิน|รวม)\s*[:：]?\s*(?:฿|THB\s*)?([\d,]+(?:\.\d{1,2})?)/i);
+      const dateMatch = text.match(/\b(20\d{2}|\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
+      const dateParts = dateMatch?.slice(1).map(Number);
+      if (totalMatch?.[1]) form.amount = String(Number(totalMatch[1].replaceAll(",", "")));
+      else if (amounts.length) form.amount = String(Math.max(...amounts));
+      if (dateParts?.length === 3) {
+        let [a, b, c] = dateParts;
+        if (a && a < 1000) [a, c] = [c, a];
+        if (a && b && c) {
+          const year = a > 2400 ? a - 543 : a;
+          const iso = `${year}-${String(b).padStart(2,"0")}-${String(c).padStart(2,"0")}`;
+          if (!Number.isNaN(Date.parse(iso))) form.date = iso;
+        }
+      }
+      const merchant = text.split(/\r?\n/).map((line) => line.trim()).find((line) => /[A-Za-zก-๙]{3,}/.test(line));
+      if (merchant && !form.title) form.title = merchant.slice(0, 120);
+      if (!totalMatch && !amounts.length && !merchant) scanError.value = t("tx.receiptNoText");
+    } finally {
+      await worker.terminate();
+    }
+  } catch {
+    scanError.value = t("tx.receiptScanFailed");
+  } finally {
+    scanning.value = false;
+    input.value = "";
+  }
+}
+
 function openDeleteConfirmation() {
   deleteError.value = "";
   deleteDialog.value?.showModal();
@@ -161,6 +217,15 @@ async function remove() {
       >
         {{ t("tx." + value) }}
       </button>
+    </div>
+
+    <div v-if="!id && form.type === 'expense'" class="card space-y-3 p-4">
+      <input ref="receiptInput" class="sr-only" type="file" accept="image/*" capture="environment" @change="scanReceipt" />
+      <button type="button" class="btn-ghost min-h-11 w-full" :disabled="scanning" @click="receiptInput?.click()">
+        {{ scanning ? t("tx.receiptScanning") : t("tx.scanReceipt") }}
+      </button>
+      <p class="text-xs leading-5 text-muted">{{ t("tx.receiptPrivacy") }}</p>
+      <p v-if="scanError" class="text-sm text-danger" role="alert">{{ scanError }}</p>
     </div>
 
     <form class="card grid gap-4 p-5 sm:p-6" @submit.prevent="save">

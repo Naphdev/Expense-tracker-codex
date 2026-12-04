@@ -22,8 +22,8 @@ export default defineConfig({
       ],
       manifest: {
         id: "/",
-        name: "Personal Finance Advisor",
-        short_name: "Finance",
+        name: "Personal Money Tracker",
+        short_name: "My Money",
         description: "Mobile-first personal finance and saving advisor",
         theme_color: "#0B1220",
         background_color: "#0B1220",
@@ -79,3 +79,4 @@ export default defineConfig({
     globals: true,
   },
 });
+

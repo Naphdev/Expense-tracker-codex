@@ -72,12 +72,14 @@ async function submit() {
   loading.value = true;
 
   try {
-    await auth.register(
+    const recoveryCode = await auth.register(
       name,
       email,
       form.password,
       locale.value === "th" ? "th" : "en"
     );
+
+    window.alert(`${locale.value === "th" ? "เก็บรหัสกู้คืนนี้ไว้ในที่ปลอดภัย ใช้ได้ครั้งเดียว และจะแสดงอีกไม่ได้:" : "Save this recovery code somewhere safe. It can only be used once and will not be shown again:"}\n\n${recoveryCode}`);
 
     await router.push("/");
   } catch {

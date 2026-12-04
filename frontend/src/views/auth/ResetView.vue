@@ -1,16 +1,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import AuthLayout from "../../components/AuthLayout.vue";
 import { api } from "../../lib/api";
 
 const router = useRouter();
-const route = useRoute();
-
-const token = ref(
-  typeof route.query.token === "string" ? route.query.token : ""
-);
+const email = ref(typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("email") ?? "" : "");
+const recoveryCode = ref("");
 
 const password = ref("");
 const confirmPassword = ref("");
@@ -51,8 +48,8 @@ async function submit() {
   error.value = "";
   success.value = "";
 
-  if (!token.value) {
-    error.value = "Reset token is missing. Please request a new reset token.";
+  if (!email.value.trim() || !recoveryCode.value.trim()) {
+    error.value = "Enter your account email and recovery code.";
     return;
   }
 
@@ -69,12 +66,13 @@ async function submit() {
   loading.value = true;
 
   try {
-    await api.post("/auth/reset-password", {
-      token: token.value,
+    const { data } = await api.post("/auth/reset-password", {
+      email: email.value.trim(),
+      recoveryCode: recoveryCode.value.trim(),
       password: password.value,
     });
 
-    success.value = "Your password has been updated successfully.";
+    success.value = `Password updated. Save your new recovery code: ${data.data.recoveryCode}`;
 
     setTimeout(() => {
       router.push("/login");
@@ -82,7 +80,7 @@ async function submit() {
   } catch (err: any) {
     error.value =
       err?.response?.data?.message ||
-      "Unable to reset password. Your token may have expired.";
+      "Email or recovery code is incorrect.";
   } finally {
     loading.value = false;
   }
@@ -232,6 +230,16 @@ async function submit() {
 
         <!-- Confirm password -->
         <div>
+          <label class="mb-2 block text-sm font-semibold text-[#263B55]">Account email</label>
+          <input v-model="email" type="email" autocomplete="email" required class="field w-full" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="mb-2 block text-sm font-semibold text-[#263B55]">Recovery code</label>
+          <input v-model="recoveryCode" autocomplete="off" required class="field w-full font-mono" placeholder="ABCD-EF12-..." />
+        </div>
+
+        <!-- Confirm password -->
+        <div>
           <label
             class="mb-2 block text-sm font-semibold text-[#263B55]"
           >
@@ -299,7 +307,8 @@ async function submit() {
           class="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/20 transition-colors duration-200 hover:bg-primary-dark hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="
             loading ||
-            !token ||
+            !email ||
+            !recoveryCode ||
             !passwordsMatch ||
             strength < 4 ||
             !!success
@@ -361,3 +370,4 @@ async function submit() {
     </div>
   </AuthLayout>
 </template>
+

@@ -121,9 +121,10 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function register(name: string, email: string, password: string, preferredLanguage: "th" | "en") {
-    const data = await unwrap<{ user: User }>(api.post("/auth/register", { name, email, password, preferredLanguage }));
+    const data = await unwrap<{ user: User; recoveryCode: string }>(api.post("/auth/register", { name, email, password, preferredLanguage }));
     try { localStorage.removeItem(PENDING_LOGOUT_KEY); } catch { /* Ignore unavailable browser storage. */ }
     await setOnlineUser(data.user);
+    return data.recoveryCode;
   }
 
   async function logout() {
