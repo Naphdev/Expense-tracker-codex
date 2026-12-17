@@ -259,6 +259,42 @@ describe("transactions, transfers, budgets, goals", () => {
     expect(summary.body.data.totals.expenses).toBe(90);
     expect(summary.body.data.totals.totalSavings).toBe(200);
   });
+
+  it("changes an income transaction into an expense", async () => {
+    const { agent, csrf } = await authAgent(app, "retype@example.com");
+    const accounts = await agent.get("/api/accounts");
+    const bank = accounts.body.data.find((item: { accountType: string }) => item.accountType === "bank");
+    const created = await agent.post("/api/transactions").set("x-csrf-token", csrf).send({
+      type: "income",
+      title: "Bonus",
+      amount: 500,
+      category: "bonus",
+      date: "2026-12-06",
+      paymentMethod: "bank",
+      destinationAccountId: bank.id,
+    });
+    const updated = await agent.put(`/api/transactions/${created.body.data.id}`).set("x-csrf-token", csrf).send({
+      type: "expense",
+      title: "Bonus",
+      amount: 500,
+      category: "food",
+      date: "2026-12-06",
+      paymentMethod: "bank",
+      sourceAccountId: bank.id,
+      destinationAccountId: bank.id,
+    });
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.data.type).toBe("expense");
+    expect(updated.body.data.category).toBe("food");
+    expect(updated.body.data.destinationAccountId).toBeNull();
+
+    const saved = await agent.get(`/api/transactions/${created.body.data.id}`);
+    expect(saved.body.data.type).toBe("expense");
+    const refreshed = await agent.get("/api/accounts");
+    const bankAfter = refreshed.body.data.find((item: { id: string }) => item.id === bank.id);
+    expect(bankAfter.balance).toBe(-500);
+  });
 });
 
 describe("recurring, AI, export", () => {

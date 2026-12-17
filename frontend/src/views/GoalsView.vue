@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { formatTHB } from "../lib/money";
 import { useToastStore } from "../stores/toast";
@@ -11,6 +13,8 @@ const { t, locale } = useI18n();
 const toast = useToastStore();
 const auth = useAuthStore();
 const items = ref<Array<Record<string, unknown>>>([]);
+const { view: goalView, setPage: setGoalPage, anchor: goalAnchor } = useClientPage(() => items.value, "cards");
+void goalAnchor;
 const form = reactive({ name: "", targetAmount: "", targetDate: "", description: "" });
 const contrib = reactive({ id: "", amount: "" });
 
@@ -54,8 +58,8 @@ watch(() => auth.isOfflineSession, load);
 
     <div v-if="!items.length" class="card"><div class="empty">{{ t("goals.empty") }}</div></div>
 
-    <div v-else class="grid gap-4">
-      <article v-for="item in items" :key="String(item.id)" class="card p-5">
+    <div v-else ref="goalAnchor" class="scroll-mt-24 grid gap-4">
+      <article v-for="item in goalView.items" :key="String(item.id)" class="card p-5">
         <div class="flex items-start justify-between gap-3">
           <div>
             <p class="text-sm font-semibold text-ink">{{ item.name }}</p>
@@ -72,5 +76,13 @@ watch(() => auth.isOfflineSession, load);
         </form>
       </article>
     </div>
+    <ListPager
+      :page="goalView.page"
+      :pages="goalView.pages"
+      :total="goalView.total"
+      :from="goalView.from"
+      :to="goalView.to"
+      @update:page="setGoalPage"
+    />
   </section>
 </template>

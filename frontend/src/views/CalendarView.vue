@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { formatTHB } from "../lib/money";
 
@@ -40,6 +42,9 @@ function marks(day: number) {
   return days.value.filter((item) => String(item.date).slice(0, 10) === key);
 }
 const selectedItems = computed(() => marks(Number(selected.value)));
+const { view: dayView, setPage: setDayPage, anchor: dayAnchor, resetPage: resetDayPage } = useClientPage(() => selectedItems.value, "compact");
+void dayAnchor;
+watch(selected, () => resetDayPage());
 onMounted(load);
 </script>
 <template>
@@ -79,14 +84,24 @@ onMounted(load);
       </div>
     </div>
 
-    <div v-if="selected && selectedItems.length" class="card divide-y divide-line-soft overflow-hidden">
+    <div v-if="selected && selectedItems.length" ref="dayAnchor" class="card scroll-mt-24 divide-y divide-line-soft overflow-hidden">
       <p class="px-5 py-3 text-xs font-bold uppercase tracking-wide text-muted">{{ t("dashboard.recent") }} · {{ selected }}</p>
-      <div v-for="(item, i) in selectedItems" :key="i" class="flex items-center justify-between gap-3 px-5 py-3">
+      <div v-for="(item, i) in dayView.items" :key="i" class="flex items-center justify-between gap-3 px-5 py-3">
         <div class="flex min-w-0 items-center gap-3">
           <span class="h-2 w-2 shrink-0 rounded-full" :class="item.type === 'income' ? 'bg-success' : item.type === 'expense' ? 'bg-danger' : 'bg-primary'" />
           <p class="truncate text-sm font-medium text-ink">{{ item.title }}</p>
         </div>
         <p class="shrink-0 text-sm font-bold tabular-nums" :class="item.type === 'income' ? 'text-success' : item.type === 'expense' ? 'text-danger' : 'text-muted'">{{ formatTHB(item.amount, locale) }}</p>
+      </div>
+      <div v-if="dayView.pages > 1" class="px-5 py-3">
+        <ListPager
+          :page="dayView.page"
+          :pages="dayView.pages"
+          :total="dayView.total"
+          :from="dayView.from"
+          :to="dayView.to"
+          @update:page="setDayPage"
+        />
       </div>
     </div>
   </section>

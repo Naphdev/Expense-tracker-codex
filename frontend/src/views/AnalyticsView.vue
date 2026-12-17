@@ -1,23 +1,31 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { Bar, Doughnut } from "vue-chartjs";
 import { Chart as ChartJS, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend } from "chart.js";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import RangeSelect from "../components/RangeSelect.vue";
 import { api } from "../lib/api";
+import { readAnalyticsRange, writeAnalyticsRange } from "../lib/dashboardRange";
 import { formatTHB } from "../lib/money";
+import { useAuthStore } from "../stores/auth";
 import { useThemeStore } from "../stores/theme";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
 const { t, locale } = useI18n();
 const theme = useThemeStore();
-const range = ref("this_month");
-const startDate = ref("");
-const endDate = ref("");
+const auth = useAuthStore();
+const savedRange = readAnalyticsRange(auth.user?.id);
+const range = ref(savedRange.range);
+const startDate = ref(savedRange.startDate);
+const endDate = ref(savedRange.endDate);
 const cats = ref<{ category: string; amount: number }[]>([]);
 const trends = ref<{ month: string; income: number; expenses: number }[]>([]);
+const { view: trendView, setPage: setTrendPage, anchor: trendAnchor, resetPage: resetTrendPage } = useClientPage(() => trends.value, "compact");
+void trendAnchor;
 const loading = ref(true);
 const error = ref("");
 
@@ -48,6 +56,7 @@ async function load() {
     ]);
     cats.value = c.data.data;
     trends.value = tr.data.data;
+    resetTrendPage();
   } catch {
     error.value = t("common.error");
   } finally {
@@ -55,6 +64,14 @@ async function load() {
   }
 }
 onMounted(load);
+watch([range, startDate, endDate], () => {
+  if (!auth.user?.id) return;
+  writeAnalyticsRange(auth.user.id, {
+    range: range.value,
+    startDate: startDate.value,
+    endDate: endDate.value,
+  });
+});
 </script>
 <template>
   <section class="space-y-6">
@@ -109,14 +126,24 @@ onMounted(load);
           <p class="eyebrow">Summary</p>
           <h2 class="mt-1 text-base font-bold text-ink">{{ t("dashboard.cashFlow") }}</h2>
         </div>
-        <ul class="divide-y divide-line-soft">
-          <li v-for="row in trends" :key="row.month" class="flex items-center justify-between px-5 py-3 text-sm">
+        <ul ref="trendAnchor" class="scroll-mt-24 divide-y divide-line-soft">
+          <li v-for="row in trendView.items" :key="row.month" class="flex items-center justify-between px-5 py-3 text-sm">
             <span class="text-muted">{{ row.month }}</span>
             <span class="font-bold tabular-nums" :class="row.income - row.expenses >= 0 ? 'text-success' : 'text-danger'">
               {{ formatTHB(row.income - row.expenses, locale) }}
             </span>
           </li>
         </ul>
+        <div v-if="trendView.pages > 1" class="px-5 py-4">
+          <ListPager
+            :page="trendView.page"
+            :pages="trendView.pages"
+            :total="trendView.total"
+            :from="trendView.from"
+            :to="trendView.to"
+            @update:page="setTrendPage"
+          />
+        </div>
       </article>
     </template>
   </section>

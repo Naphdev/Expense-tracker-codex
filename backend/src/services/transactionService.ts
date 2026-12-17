@@ -97,15 +97,32 @@ export async function updateTransaction(userId: string, id: string, input: Parti
 
     await reverseTransactionEffect(existing, session);
 
+    if (input.type !== undefined) existing.type = input.type;
     if (input.title !== undefined) existing.title = input.title;
     if (input.amount !== undefined) existing.amountMinor = toMinorUnits(input.amount);
-    if (input.category !== undefined && existing.type !== "transfer") existing.category = input.category;
+    if (existing.type === "transfer") existing.category = "transfer";
+    else if (input.category !== undefined) existing.category = input.category;
     if (input.date !== undefined) existing.date = parseCalendarDate(input.date, timezone);
     if (input.paymentMethod !== undefined) existing.paymentMethod = input.paymentMethod;
     if (input.description !== undefined) existing.description = input.description;
     if (input.status !== undefined) existing.status = input.status;
-    if (input.sourceAccountId !== undefined) existing.sourceAccountId = input.sourceAccountId as never;
-    if (input.destinationAccountId !== undefined) existing.destinationAccountId = input.destinationAccountId as never;
+    if (input.sourceAccountId !== undefined) existing.sourceAccountId = (input.sourceAccountId || null) as never;
+    if (input.destinationAccountId !== undefined) existing.destinationAccountId = (input.destinationAccountId || null) as never;
+    if (existing.type === "income") existing.sourceAccountId = null;
+    if (existing.type === "expense") existing.destinationAccountId = null;
+
+    if (existing.type === "transfer") {
+      const sourceId = existing.sourceAccountId?.toString();
+      const destinationId = existing.destinationAccountId?.toString();
+      if (!sourceId || !destinationId) throw new AppError("Transfer requires both accounts", 400);
+      if (sourceId === destinationId) throw new AppError("Source and destination must differ", 400);
+      await getOwnedAccount(userId, sourceId, session);
+      await getOwnedAccount(userId, destinationId, session);
+    } else if (existing.type === "income" && existing.destinationAccountId) {
+      await getOwnedAccount(userId, existing.destinationAccountId.toString(), session);
+    } else if (existing.type === "expense" && existing.sourceAccountId) {
+      await getOwnedAccount(userId, existing.sourceAccountId.toString(), session);
+    }
 
     await existing.save({ session });
     await applyTransactionEffect(existing, session);

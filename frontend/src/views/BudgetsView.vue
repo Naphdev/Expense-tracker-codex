@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { formatTHB } from "../lib/money";
 import { useToastStore } from "../stores/toast";
@@ -12,6 +14,8 @@ const { t, locale } = useI18n();
 const toast = useToastStore();
 const auth = useAuthStore();
 const items = ref<{ id: string; category: string; amount: number; spent: number; remaining: number; percentUsed: number; warning: string }[]>([]);
+const { view: budgetView, setPage: setBudgetPage, anchor: budgetAnchor } = useClientPage(() => items.value, "grid");
+void budgetAnchor;
 const form = reactive({ category: "food", amount: "", month: new Date().getMonth() + 1, year: new Date().getFullYear() });
 
 async function load() {
@@ -54,8 +58,8 @@ watch(() => auth.isOfflineSession, load);
 
     <div v-if="!items.length" class="card"><div class="empty">{{ t("budgets.empty") }}</div></div>
 
-    <div v-else class="grid gap-4 sm:grid-cols-2">
-      <article v-for="item in items" :key="item.id" class="card p-5">
+    <div v-else ref="budgetAnchor" class="scroll-mt-24 grid gap-4 sm:grid-cols-2">
+      <article v-for="item in budgetView.items" :key="item.id" class="card p-5">
         <div class="flex items-start justify-between gap-3">
           <p class="text-sm font-semibold text-ink">{{ t("cats." + item.category) }}</p>
           <button v-if="!auth.isOfflineSession" class="text-xs font-semibold text-danger hover:underline" @click="remove(item.id)">{{ t("tx.delete") }}</button>
@@ -70,5 +74,13 @@ watch(() => auth.isOfflineSession, load);
         <p class="mt-2 text-xs text-muted">{{ t("budgets.remaining") }} {{ formatTHB(item.remaining, locale) }}</p>
       </article>
     </div>
+    <ListPager
+      :page="budgetView.page"
+      :pages="budgetView.pages"
+      :total="budgetView.total"
+      :from="budgetView.from"
+      :to="budgetView.to"
+      @update:page="setBudgetPage"
+    />
   </section>
 </template>

@@ -2,12 +2,16 @@
 import { computed, nextTick, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { formatTHB } from "../lib/money";
 import { useNotificationStore, type FinanceNotification } from "../stores/notifications";
 
 const { t, locale } = useI18n();
 const notifications = useNotificationStore();
+const { view: noticeView, setPage: setNoticePage, anchor: noticeAnchor } = useClientPage(() => notifications.items, "cards");
+void noticeAnchor;
 const hasItems = computed(() => notifications.items.length > 0);
 const deleteError = computed(() => notifications.error === "deleteFailed");
 const deleteDialog = ref<HTMLDialogElement | null>(null);
@@ -151,8 +155,8 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <ul v-else class="space-y-3" :aria-label="t('notifications.title')">
-      <li v-for="item in notifications.items" :key="item.id">
+    <ul v-else ref="noticeAnchor" class="scroll-mt-24 space-y-3" :aria-label="t('notifications.title')">
+      <li v-for="item in noticeView.items" :key="item.id">
         <article class="card flex items-start gap-3 p-4 sm:gap-4 sm:p-5" :class="item.readAt ? 'opacity-80' : 'border-primary/30'">
           <div
             class="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
@@ -190,6 +194,15 @@ async function confirmDelete() {
         </article>
       </li>
     </ul>
+    <ListPager
+      v-if="hasItems"
+      :page="noticeView.page"
+      :pages="noticeView.pages"
+      :total="noticeView.total"
+      :from="noticeView.from"
+      :to="noticeView.to"
+      @update:page="setNoticePage"
+    />
 
     <dialog
       ref="deleteDialog"

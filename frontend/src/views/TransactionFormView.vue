@@ -41,11 +41,17 @@ const form = reactive({
   description: "",
 });
 
+let hydrating = false;
+
 watch(
   () => form.type,
   (value) => {
+    if (hydrating) return;
     form.category = value === "income" ? "salary" : value === "transfer" ? "transfer" : "food";
+    if (value === "income") form.sourceAccountId = "";
+    if (value === "expense") form.destinationAccountId = "";
   },
+  { flush: "sync" },
 );
 
 onMounted(async () => {
@@ -58,17 +64,22 @@ onMounted(async () => {
   if (id.value) {
     try {
       const res = await api.get(`/transactions/${id.value}`);
-      Object.assign(form, {
-        type: res.data.data.type,
-        title: res.data.data.title,
-        amount: String(res.data.data.amount),
-        category: res.data.data.category,
-        date: String(res.data.data.date).slice(0, 10),
-        paymentMethod: res.data.data.paymentMethod,
-        sourceAccountId: res.data.data.sourceAccountId || "",
-        destinationAccountId: res.data.data.destinationAccountId || "",
-        description: res.data.data.description || "",
-      });
+      hydrating = true;
+      try {
+        Object.assign(form, {
+          type: res.data.data.type,
+          title: res.data.data.title,
+          amount: String(res.data.data.amount),
+          category: res.data.data.category,
+          date: String(res.data.data.date).slice(0, 10),
+          paymentMethod: res.data.data.paymentMethod,
+          sourceAccountId: res.data.data.sourceAccountId || "",
+          destinationAccountId: res.data.data.destinationAccountId || "",
+          description: res.data.data.description || "",
+        });
+      } finally {
+        hydrating = false;
+      }
     } catch {
       error.value = t("common.error");
     }
@@ -86,8 +97,9 @@ async function save() {
   const payload = {
     ...form,
     amount,
-    sourceAccountId: form.sourceAccountId || null,
-    destinationAccountId: form.destinationAccountId || null,
+    category: form.type === "transfer" ? "transfer" : form.category,
+    sourceAccountId: form.type === "income" ? null : form.sourceAccountId || null,
+    destinationAccountId: form.type === "expense" ? null : form.destinationAccountId || null,
     clientRequestId: crypto.randomUUID(),
   };
   try {

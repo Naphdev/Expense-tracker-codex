@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { formatDate, formatTHB, todayISO } from "../lib/money";
 
 const { t, locale } = useI18n();
 const items = ref<Array<Record<string, unknown>>>([]);
+const { view: scheduleView, setPage: setSchedulePage, anchor: scheduleAnchor } = useClientPage(() => items.value, "rows");
+void scheduleAnchor;
 const form = reactive({ type: "expense", title: "", amount: "", category: "subscription", frequency: "monthly", startDate: todayISO(), paymentMethod: "card" });
 
 async function load() {
@@ -43,8 +47,8 @@ onMounted(load);
 
     <div v-if="!items.length" class="card"><div class="empty">{{ t("tx.empty") }}</div></div>
 
-    <div v-else class="grid gap-3">
-      <article v-for="item in items" :key="String(item.id)" class="card flex items-center justify-between gap-3 p-4">
+    <div v-else ref="scheduleAnchor" class="scroll-mt-24 grid gap-3">
+      <article v-for="item in scheduleView.items" :key="String(item.id)" class="card flex items-center justify-between gap-3 p-4">
         <div class="flex min-w-0 items-center gap-3">
           <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -65,5 +69,13 @@ onMounted(load);
         </div>
       </article>
     </div>
+    <ListPager
+      :page="scheduleView.page"
+      :pages="scheduleView.pages"
+      :total="scheduleView.total"
+      :from="scheduleView.from"
+      :to="scheduleView.to"
+      @update:page="setSchedulePage"
+    />
   </section>
 </template>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { formatTHB } from "../lib/money";
 import { useAuthStore } from "../stores/auth";
@@ -9,6 +11,8 @@ import { useAuthStore } from "../stores/auth";
 const { t, locale } = useI18n();
 const auth = useAuthStore();
 const items = ref<{ id: string; name: string; accountType: string; balance: number }[]>([]);
+const { view: accountView, setPage: setAccountPage, anchor: accountAnchor } = useClientPage(() => items.value, "grid");
+void accountAnchor;
 const form = reactive({ name: "", accountType: "cash", balance: "0" });
 
 async function load() {
@@ -59,8 +63,8 @@ const total = () => items.value.reduce((sum, a) => sum + a.balance, 0);
 
     <div v-if="!items.length" class="card"><div class="empty">{{ t("tx.empty") }}</div></div>
 
-    <div v-else class="grid gap-3 sm:grid-cols-2">
-      <article v-for="item in items" :key="item.id" class="card flex items-center justify-between gap-3 p-4">
+    <div v-else ref="accountAnchor" class="scroll-mt-24 grid gap-3 sm:grid-cols-2">
+      <article v-for="item in accountView.items" :key="item.id" class="card flex items-center justify-between gap-3 p-4">
         <div class="flex min-w-0 items-center gap-3">
           <div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="typeStyle[item.accountType] || 'bg-surface-2 text-muted'">
             <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -75,5 +79,13 @@ const total = () => items.value.reduce((sum, a) => sum + a.balance, 0);
         <p class="shrink-0 text-sm font-bold tabular-nums text-ink">{{ formatTHB(item.balance, locale) }}</p>
       </article>
     </div>
+    <ListPager
+      :page="accountView.page"
+      :pages="accountView.pages"
+      :total="accountView.total"
+      :from="accountView.from"
+      :to="accountView.to"
+      @update:page="setAccountPage"
+    />
   </section>
 </template>

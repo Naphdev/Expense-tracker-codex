@@ -26,9 +26,13 @@ import {
 
 } from "chart.js";
 
+import ListPager from "../components/ListPager.vue";
 import RangeSelect from "../components/RangeSelect.vue";
+import { useClientPage } from "../composables/useClientPage";
 
 import { api } from "../lib/api";
+
+import { readDashboardRange, writeDashboardRange } from "../lib/dashboardRange";
 
 import { formatTHB } from "../lib/money";
 
@@ -50,11 +54,13 @@ const loading = ref(true);
 
 const error = ref("");
 
-const range = ref("this_month");
+const savedRange = readDashboardRange(auth.user?.id);
 
-const startDate = ref("");
+const range = ref(savedRange.range);
 
-const endDate = ref("");
+const startDate = ref(savedRange.startDate);
+
+const endDate = ref(savedRange.endDate);
 
 const data = ref<Record<string, unknown> | null>(null);
 
@@ -109,6 +115,14 @@ async function load() {
 
 onMounted(load);
 watch(() => auth.isOfflineSession, load);
+watch([range, startDate, endDate], () => {
+  if (!auth.user?.id) return;
+  writeDashboardRange(auth.user.id, {
+    range: range.value,
+    startDate: startDate.value,
+    endDate: endDate.value,
+  });
+});
 
 
 
@@ -166,7 +180,18 @@ const budgets = () =>
 
   }[];
 
+const { view: recentView, setPage: setRecentPage, anchor: recentAnchor, resetPage: resetRecentPage } = useClientPage(() => recent(), "widget");
+const { view: goalView, setPage: setGoalPage, anchor: goalAnchor, resetPage: resetGoalPage } = useClientPage(() => goals(), "widget");
+const { view: budgetView, setPage: setBudgetPage, anchor: budgetAnchor, resetPage: resetBudgetPage } = useClientPage(() => budgets(), "board");
+void recentAnchor;
+void goalAnchor;
+void budgetAnchor;
 
+watch([range, startDate, endDate], () => {
+  resetRecentPage();
+  resetGoalPage();
+  resetBudgetPage();
+});
 
 const chartTone = computed(() => {
   const dark = theme.resolved() === "dark";
@@ -839,11 +864,11 @@ const chartColors = computed(() => chartTone.value.categories);
 
 
 
-          <div v-if="recent().length" class="divide-y divide-line-soft">
+          <div v-if="recent().length" ref="recentAnchor" class="scroll-mt-24 divide-y divide-line-soft">
 
             <div
 
-              v-for="item in recent()"
+              v-for="item in recentView.items"
 
               :key="item.id"
 
@@ -923,6 +948,16 @@ const chartColors = computed(() => chartTone.value.categories);
 
             </div>
 
+            <ListPager
+              class="pt-4"
+              :page="recentView.page"
+              :pages="recentView.pages"
+              :total="recentView.total"
+              :from="recentView.from"
+              :to="recentView.to"
+              @update:page="setRecentPage"
+            />
+
           </div>
 
           <div v-else class="flex flex-col items-center justify-center py-12 text-center">
@@ -977,9 +1012,9 @@ const chartColors = computed(() => chartTone.value.categories);
 
 
 
-          <div v-if="goals().length" class="space-y-6">
+          <div v-if="goals().length" ref="goalAnchor" class="scroll-mt-24 space-y-6">
 
-            <div v-for="goal in goals()" :key="goal.id">
+            <div v-for="goal in goalView.items" :key="goal.id">
 
               <div class="mb-2 flex items-start justify-between gap-3">
 
@@ -1012,6 +1047,15 @@ const chartColors = computed(() => chartTone.value.categories);
               </div>
 
             </div>
+
+            <ListPager
+              :page="goalView.page"
+              :pages="goalView.pages"
+              :total="goalView.total"
+              :from="goalView.from"
+              :to="goalView.to"
+              @update:page="setGoalPage"
+            />
 
           </div>
 
@@ -1071,9 +1115,11 @@ const chartColors = computed(() => chartTone.value.categories);
 
 
 
-        <div v-if="budgets().length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div v-if="budgets().length" ref="budgetAnchor" class="scroll-mt-24">
 
-          <div v-for="b in budgets()" :key="b.category" class="rounded-xl border border-line-soft bg-surface-2 p-4">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+          <div v-for="b in budgetView.items" :key="b.category" class="rounded-xl border border-line-soft bg-surface-2 p-4">
 
             <div class="mb-3 flex items-start justify-between gap-3">
 
@@ -1130,6 +1176,18 @@ const chartColors = computed(() => chartTone.value.categories);
             </p>
 
           </div>
+
+        </div>
+
+        <ListPager
+          class="mt-4"
+          :page="budgetView.page"
+          :pages="budgetView.pages"
+          :total="budgetView.total"
+          :from="budgetView.from"
+          :to="budgetView.to"
+          @update:page="setBudgetPage"
+        />
 
         </div>
 

@@ -2,7 +2,9 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
+import ListPager from "../components/ListPager.vue";
 import PageHeader from "../components/PageHeader.vue";
+import { useClientPage } from "../composables/useClientPage";
 import { api } from "../lib/api";
 import { parseImportFile, type ParsedImportTable } from "../lib/importFiles";
 import { formatDate, formatTHB } from "../lib/money";
@@ -60,6 +62,15 @@ const importing = ref(false);
 const fileError = ref("");
 const pageError = ref("");
 const previewRows = ref<PreviewRow[]>([]);
+const failedRows = computed(() => previewRows.value.filter((row) => row.status === "failed" || row.status === "invalid"));
+const { view: previewView, setPage: setPreviewPage, anchor: previewAnchor, resetPage: resetPreviewPage } = useClientPage(() => previewRows.value, "table");
+const { view: failedView, setPage: setFailedPage, anchor: failedAnchor, resetPage: resetFailedPage } = useClientPage(() => failedRows.value, "compact");
+void previewAnchor;
+void failedAnchor;
+watch(previewRows, () => {
+  resetPreviewPage();
+  resetFailedPage();
+});
 const importSummary = ref({ imported: 0, skipped: 0, failed: 0 });
 const dateFormat = ref<DateFormat>("auto");
 const positiveType = ref<TxType | "">("");
@@ -583,8 +594,8 @@ watch(hasHeader, guessColumns);
             <thead class="bg-surface-2 text-xs uppercase tracking-wide text-muted">
               <tr><th class="px-4 py-3">#</th><th class="px-4 py-3">{{ t("import.date") }}</th><th class="px-4 py-3">{{ t("import.titleField") }}</th><th class="px-4 py-3">{{ t("import.type") }}</th><th class="px-4 py-3">{{ t("import.amount") }}</th><th class="px-4 py-3">{{ t("import.category") }}</th><th class="px-4 py-3">{{ t("import.invalid") }}</th><th class="px-4 py-3">{{ t("import.include") }}</th></tr>
             </thead>
-            <tbody class="divide-y divide-line">
-              <tr v-for="row in previewRows" :key="row.rowNumber" class="align-top" :class="row.include ? 'bg-primary-soft/20' : ''">
+            <tbody ref="previewAnchor" class="scroll-mt-24 divide-y divide-line">
+              <tr v-for="row in previewView.items" :key="row.rowNumber" class="align-top" :class="row.include ? 'bg-primary-soft/20' : ''">
                 <td class="px-4 py-3 tabular-nums text-muted">{{ row.rowNumber }}</td>
                 <td class="px-4 py-3 whitespace-nowrap">{{ row.transaction ? formatDate(row.transaction.date, locale) : row.raw[mapping.date] }}</td>
                 <td class="max-w-64 px-4 py-3"><span class="block truncate font-medium text-ink">{{ row.transaction?.title || row.raw[mapping.title] || "—" }}</span>
@@ -610,6 +621,16 @@ watch(hasHeader, guessColumns);
             </tbody>
           </table>
         </div>
+        <div class="border-t border-line px-5 py-4">
+          <ListPager
+            :page="previewView.page"
+            :pages="previewView.pages"
+            :total="previewView.total"
+            :from="previewView.from"
+            :to="previewView.to"
+            @update:page="setPreviewPage"
+          />
+        </div>
         <div class="flex flex-col gap-3 border-t border-line p-5 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-xs text-muted">{{ t("import.fileHelp") }}</p>
           <button type="button" class="btn-primary" :disabled="importing" @click="importSelected">
@@ -632,13 +653,23 @@ watch(hasHeader, guessColumns);
         <div class="rounded-xl bg-danger-soft p-4"><p class="text-xs text-danger">{{ t("import.invalid") }}</p><p class="mt-1 text-xl font-bold text-ink">{{ importSummary.failed }}</p></div>
       </div>
       <p v-if="importSummary.failed" class="text-sm text-muted">{{ t("import.errorsBody") }}</p>
-      <div v-if="previewRows.some((row) => row.status === 'failed' || row.status === 'invalid')" class="max-h-80 overflow-auto rounded-xl border border-line">
+      <div v-if="failedRows.length" ref="failedAnchor" class="scroll-mt-24 rounded-xl border border-line">
         <ul class="divide-y divide-line">
-          <li v-for="row in previewRows.filter((item) => item.status === 'failed' || item.status === 'invalid')" :key="row.rowNumber" class="p-3 text-sm">
+          <li v-for="row in failedView.items" :key="row.rowNumber" class="p-3 text-sm">
             <p class="font-semibold text-ink">{{ t("import.rowLabel", { row: row.rowNumber }) }} · {{ row.transaction?.title || row.raw[mapping.title] }}</p>
             <p class="mt-1 text-danger">{{ row.errors.join(" · ") }}</p>
           </li>
         </ul>
+        <div v-if="failedView.pages > 1" class="border-t border-line px-3 py-3">
+          <ListPager
+            :page="failedView.page"
+            :pages="failedView.pages"
+            :total="failedView.total"
+            :from="failedView.from"
+            :to="failedView.to"
+            @update:page="setFailedPage"
+          />
+        </div>
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn-primary" @click="startOver">{{ t("import.startOver") }}</button>
